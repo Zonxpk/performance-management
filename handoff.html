@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Performance Results — Engineering Handoff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAFAF7; --ink:#16191F; --slate:#5B6472; --line:#DDDCD4;
+  --grid:rgba(22,25,31,.045); --card:#FFFFFF;
+  --coral:#FF6B35; --coral2:#FF4D6D;
+  --self:#6366F1; --mgr:#F97316; --peer:#14B8A6; --org:#64748B;
+  --amber:#E0982A; --blue:#3B82F6; --red:#EF4444; --green:#16A34A;
+  --disp:'Space Grotesk',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --body:'Noto Sans Thai','Space Grotesk',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-size:15px; line-height:1.6;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:26px 26px;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+::selection{background:var(--coral);color:#fff}
+
+/* ---------- mono utility ---------- */
+.mono{font-family:var(--mono)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--slate)}
+
+/* ---------- title block ---------- */
+.titleblock{
+  border-bottom:2px solid var(--ink);
+  padding:26px clamp(20px,5vw,64px) 40px;
+  position:relative; overflow:hidden;
+}
+.tb-top{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  gap:24px; flex-wrap:wrap;
+  border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:34px;
+}
+.brand{display:flex; align-items:center; gap:11px}
+.brand-mark{
+  width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--coral),var(--coral2));
+  display:grid;place-items:center;color:#fff;font-family:var(--disp);font-weight:700;font-size:17px;
+  box-shadow:0 2px 10px rgba(255,107,53,.35);
+}
+.brand-name{font-family:var(--disp);font-weight:700;font-size:18px;letter-spacing:-.01em}
+.brand-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--slate);text-transform:uppercase;margin-top:1px}
+.revtable{font-family:var(--mono);font-size:11px;color:var(--slate);text-align:right;line-height:1.85}
+.revtable b{color:var(--ink);font-weight:600}
+
+.doclabel{font-family:var(--mono);font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--coral);font-weight:600;margin-bottom:14px}
+h1{
+  font-family:var(--disp); font-weight:700; letter-spacing:-.025em;
+  font-size:clamp(34px,6vw,60px); line-height:1.02; margin:0 0 18px;
+  max-width:15ch;
+}
+.thesis{font-size:clamp(15px,2vw,18px); max-width:56ch; color:#2c313b; margin:0 0 34px}
+.thesis b{font-weight:700}
+
+/* spec facts */
+.facts{
+  display:grid; grid-template-columns:repeat(4,1fr);
+  border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--card);
+  max-width:820px;
+}
+.fact{padding:15px 18px; border-right:1px solid var(--line)}
+.fact:last-child{border-right:none}
+.fact .k{font-family:var(--mono);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--slate)}
+.fact .v{font-family:var(--disp);font-weight:500;font-size:16px;margin-top:4px}
+.fact .v small{font-size:11.5px;color:var(--slate);font-weight:400}
+
+/* stamp */
+.stamp{
+  position:absolute; top:120px; right:clamp(20px,5vw,64px);
+  border:2.5px solid var(--coral); color:var(--coral);
+  border-radius:10px; padding:10px 16px 8px; transform:rotate(-8deg);
+  font-family:var(--mono); text-align:center; background:rgba(255,107,53,.05);
+  animation:stampin .5s cubic-bezier(.2,1.3,.5,1) .35s both;
+}
+.stamp .s1{font-size:9px;letter-spacing:.24em;opacity:.8}
+.stamp .s2{font-size:22px;font-weight:600;letter-spacing:.03em;line-height:1;margin:3px 0}
+.stamp .s3{font-size:9px;letter-spacing:.12em;opacity:.8;border-top:1px solid var(--coral);padding-top:4px;margin-top:4px}
+@keyframes stampin{from{opacity:0;transform:rotate(-8deg) scale(1.5)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+@media(max-width:720px){.stamp{position:static;display:inline-block;margin-bottom:24px;transform:rotate(-4deg)}}
+
+/* ---------- layout ---------- */
+.layout{display:grid; grid-template-columns:236px 1fr; align-items:start; max-width:1180px; margin:0 auto}
+.contents{
+  position:sticky; top:0; align-self:start; padding:34px 20px 34px clamp(20px,5vw,40px);
+  height:100vh; overflow-y:auto; border-right:1px solid var(--line);
+}
+.contents h4{font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--slate);margin:0 0 14px}
+.toc{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:12.5px}
+.toc li{margin:0}
+.toc a{display:flex;gap:9px;align-items:baseline;padding:5px 9px;border-radius:7px;text-decoration:none;color:var(--slate);transition:.15s}
+.toc a .num{color:var(--coral);font-weight:600;font-size:11px}
+.toc a .chk{margin-left:auto;color:var(--green);font-size:11px}
+.toc a:hover{background:#f0efe9;color:var(--ink)}
+.toc a.active{background:var(--ink);color:#fff}
+.toc a.active .num{color:var(--coral2)}
+.toc a.active .chk{color:#6ee7a8}
+
+main{padding:34px clamp(20px,5vw,56px) 90px; min-width:0}
+
+/* ---------- section ---------- */
+.sec{padding:38px 0; border-top:1px solid var(--line); scroll-margin-top:14px}
+.sec:first-child{border-top:none;padding-top:8px}
+.sechead{display:flex;align-items:baseline;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+.sechead .idx{font-family:var(--mono);font-size:13px;color:var(--coral);font-weight:600}
+.sechead h2{font-family:var(--disp);font-weight:700;font-size:clamp(21px,3vw,27px);letter-spacing:-.02em;margin:0}
+.lead{color:#39404b;max-width:64ch;margin:0 0 22px}
+h3{font-family:var(--disp);font-weight:600;font-size:16px;letter-spacing:-.01em;margin:26px 0 12px;display:flex;align-items:center;gap:9px}
+h3 .h3n{font-family:var(--mono);font-size:12px;color:var(--slate);font-weight:500}
+p{margin:0 0 13px} p:last-child{margin-bottom:0}
+strong{font-weight:700}
+code:not(pre code){font-family:var(--mono);font-size:.88em;background:#f0efe8;padding:1.5px 6px;border-radius:5px;border:1px solid var(--line)}
+
+/* tables */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;text-align:left;color:var(--slate);background:#f4f3ed;padding:10px 13px;font-weight:600;border-bottom:1px solid var(--line)}
+.tbl td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even) td{background:#fcfcfa}
+.tbl .c{text-align:center}
+.tbl .m{font-family:var(--mono);font-size:12.5px}
+
+/* callout */
+.note{border-left:3px solid var(--coral);background:#fff7f3;padding:13px 16px;border-radius:0 10px 10px 0;margin:16px 0;font-size:13.5px}
+.note .lab{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--coral);font-weight:600;display:block;margin-bottom:5px}
+.example{border-left-color:var(--peer);background:#f1faf8}
+.example .lab{color:#0d9488}
+
+/* code block */
+.code{position:relative;margin:14px 0}
+.code pre{
+  font-family:var(--mono);font-size:12.5px;line-height:1.7;
+  background:#14181f;color:#d6dae2;border-radius:11px;padding:18px 20px;overflow-x:auto;margin:0;
+  border:1px solid #232a35;
+}
+.code .cap{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate);margin-bottom:7px;display:block}
+.code .copy{
+  position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+  background:#232a35;color:#8b94a3;border:1px solid #333c49;border-radius:6px;padding:5px 9px;cursor:pointer;transition:.15s;
+}
+.code .copy:hover{background:var(--coral);color:#fff;border-color:var(--coral)}
+.tok-k{color:#ff9d6b} .tok-t{color:#7dd3c0} .tok-s{color:#a5b4fc} .tok-c{color:#5b6472;font-style:italic} .tok-n{color:#e0982a}
+
+/* block diagram */
+.blockdiag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+.blockdiag pre{font-family:var(--mono);font-size:12px;line-height:1.75;color:#2c313b;margin:0;overflow-x:auto}
+.figcap{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate);margin-top:11px;text-align:center}
+
+/* scope columns */
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0}
+.scopecard{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--card)}
+.scopecard h5{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 11px;display:flex;align-items:center;gap:7px}
+.scopecard.in h5{color:var(--green)} .scopecard.out h5{color:var(--red)}
+.scopecard ul{margin:0;padding-left:18px;font-size:13.5px;color:#39404b}
+.scopecard li{margin-bottom:6px}
+
+/* stories */
+.story{border:1px solid var(--line);border-left:3px solid var(--self);border-radius:0 10px 10px 0;padding:11px 15px;margin:9px 0;background:var(--card);font-size:13.5px}
+.story .who{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--self);font-weight:600}
+.story.hr{border-left-color:var(--mgr)} .story.hr .who{color:var(--mgr)}
+.story.emp{border-left-color:var(--peer)} .story.emp .who{color:#0d9488}
+
+/* source chips + flag chips */
+.chip{font-family:var(--mono);font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff;display:inline-block}
+.flagchip{font-family:var(--body);font-weight:600;font-size:12px;padding:2px 10px;border-radius:999px;display:inline-block;border:1px solid}
+.f-amber{color:#946012;background:#fdf3e0;border-color:#f0d9a8}
+.f-blue{color:#1e40af;background:#e8effe;border-color:#bcd3fb}
+.f-red{color:#b91c1c;background:#fdeaea;border-color:#f6c9c9}
+.f-green{color:#166534;background:#e7f6ec;border-color:#bce6c9}
+
+/* endpoint */
+.endpoint{border:1px solid var(--line);border-radius:11px;margin:11px 0;background:var(--card);overflow:hidden}
+.ep-head{display:flex;align-items:center;gap:12px;padding:13px 16px;flex-wrap:wrap}
+.method{font-family:var(--mono);font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;letter-spacing:.05em}
+.m-get{background:#e6f5f2;color:#0d7d6e;border:1px solid #b8e5dc}
+.m-put{background:#fff0eb;color:#c2410c;border:1px solid #fbd4c2}
+.ep-path{font-family:var(--mono);font-size:13px;font-weight:500}
+.ep-desc{padding:0 16px 14px;font-size:13px;color:#39404b}
+.ep-meta{display:flex;gap:7px;flex-wrap:wrap;padding:0 16px 14px}
+.stat{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:5px;background:#f0efe8;border:1px solid var(--line);color:var(--slate)}
+.stat b{color:var(--ink);font-weight:600}
+
+/* given/when/then */
+.gwt{border:1px solid var(--line);border-radius:10px;padding:12px 15px;margin:9px 0;background:var(--card);font-size:13px}
+.gwt .g{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.06em;padding:1px 6px;border-radius:4px;margin-right:6px}
+.g-given{background:#eef;color:#4338ca} .g-when{background:#fff0eb;color:#c2410c} .g-then{background:#e7f6ec;color:#166534}
+.gwt .line{margin:3px 0}
+
+/* open questions */
+.oq{border:1px solid var(--line);border-radius:10px;padding:13px 16px;margin:9px 0;background:var(--card);display:flex;gap:13px;font-size:13.5px}
+.oq .qn{font-family:var(--disp);font-weight:700;font-size:20px;color:var(--coral);line-height:1}
+.oq .decide{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--red);border:1px solid #f6c9c9;background:#fdeaea;padding:1px 6px;border-radius:4px;white-space:nowrap;margin-left:auto;height:fit-content}
+
+/* users table small */
+.rolegrid{margin:8px 0}
+
+footer{border-top:2px solid var(--ink);padding:26px clamp(20px,5vw,56px);font-family:var(--mono);font-size:11.5px;color:var(--slate);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1180px;margin:0 auto}
+footer b{color:var(--ink)}
+
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .contents{display:none}
+  .facts{grid-template-columns:1fr 1fr}
+  .cols2{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto}}
+:focus-visible{outline:2.5px solid var(--coral);outline-offset:2px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- ============ TITLE BLOCK ============ -->
+<header class="titleblock">
+  <div class="tb-top">
+    <div class="brand">
+      <div class="brand-mark">e</div>
+      <div>
+        <div class="brand-name">empeo</div>
+        <div class="brand-sub">People &amp; Performance Platform</div>
+      </div>
+    </div>
+    <div class="revtable">
+      DOC&nbsp;&nbsp;<b>PM-RESULTS-001</b><br>
+      REV&nbsp;&nbsp;<b>1.0.0</b> · 2026-07-07<br>
+      OWNER&nbsp;&nbsp;<b>Technical Product Owner</b>
+    </div>
+  </div>
+
+  <div class="stamp" aria-label="Status: ready to build">
+    <div class="s1">STATUS</div>
+    <div class="s2">READY</div>
+    <div class="s3">TO BUILD</div>
+  </div>
+
+  <div class="doclabel">Engineering Handoff</div>
+  <h1>Performance Evaluation Results</h1>
+  <p class="thesis">The current screen answers <b>"what did they get?"</b> This build makes it answer <b>"what does it mean, and what should I do about it?"</b> — a decision-support report on top of empeo's existing 360° model. Everything below is derived from the clickable prototype; the prototype is the source of truth for states, formulas, and copy.</p>
+
+  <div class="facts">
+    <div class="fact"><div class="k">Primary user</div><div class="v">Manager <small>· reviewing one report</small></div></div>
+    <div class="fact"><div class="k">API style</div><div class="v">REST <small>· OpenAPI 3.1</small></div></div>
+    <div class="fact"><div class="k">Score scale</div><div class="v">0–5 <small>· % roll-up</small></div></div>
+    <div class="fact"><div class="k">Locale</div><div class="v">Thai-first <small>· i18n-ready</small></div></div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ============ CONTENTS RAIL ============ -->
+  <nav class="contents" aria-label="Contents">
+    <h4>// Build manifest</h4>
+    <ul class="toc">
+      <li><a href="#s1"><span class="num">01</span> Overview &amp; context<span class="chk">✓</span></a></li>
+      <li><a href="#s2"><span class="num">02</span> Stories &amp; scope<span class="chk">✓</span></a></li>
+      <li><a href="#s3"><span class="num">03</span> Domain model<span class="chk">✓</span></a></li>
+      <li><a href="#s4"><span class="num">04</span> Data model<span class="chk">✓</span></a></li>
+      <li><a href="#s5"><span class="num">05</span> Business logic<span class="chk">✓</span></a></li>
+      <li><a href="#s6"><span class="num">06</span> API contract<span class="chk">✓</span></a></li>
+      <li><a href="#s7"><span class="num">07</span> Permissions<span class="chk">✓</span></a></li>
+      <li><a href="#s8"><span class="num">08</span> Non-functional<span class="chk">✓</span></a></li>
+      <li><a href="#s9"><span class="num">09</span> Acceptance<span class="chk">✓</span></a></li>
+      <li><a href="#s10"><span class="num">10</span> Edge &amp; open Qs<span class="chk">✓</span></a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- 1 -->
+    <section class="sec" id="s1">
+      <div class="sechead"><span class="idx">§01</span><h2>Overview &amp; Context</h2></div>
+      <p class="lead">The evaluation-authoring flow is unchanged. This work covers <strong>reading, interpreting, comparing, and acting on results</strong>. All computed layers are deterministic functions of stored data — the same inputs always produce the same recommendation, which is what makes the output auditable.</p>
+      <table class="tbl rolegrid">
+        <thead><tr><th>Role</th><th>Goal on this screen</th></tr></thead>
+        <tbody>
+          <tr><td class="m">Manager</td><td>Review one report deeply; decide merit / bonus / promotion. <em>(Primary persona.)</em></td></tr>
+          <tr><td class="m">HR</td><td>Audit consistency across reports; ensure recommendations are defensible.</td></tr>
+          <tr><td class="m">Employee</td><td>See their own results, trend, and how they compare to peers.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2 -->
+    <section class="sec" id="s2">
+      <div class="sechead"><span class="idx">§02</span><h2>User Stories &amp; Scope</h2></div>
+      <div class="story"><span class="who">Manager</span><div>See an overall grade with its <strong>trend</strong> — trajectory, not just a snapshot. See each dimension split by all four sources. Have blind spots &amp; disagreements <strong>flagged automatically</strong>. Get a transparent merit/bonus/promotion recommendation with its reasoning. Compare vs. last year and vs. another employee. Record the decision on-screen.</div></div>
+      <div class="story hr"><span class="who">HR</span><div>See the same recommendation logic every manager sees, so decisions across teams are consistent and auditable.</div></div>
+      <div class="story emp"><span class="who">Employee</span><div>See results, trend, and peer percentile — where I stand and what to develop.</div></div>
+
+      <div class="cols2">
+        <div class="scopecard in"><h5>▲ In scope</h5><ul>
+          <li>Render results for a completed cycle (single view)</li>
+          <li>Year-over-year comparison</li>
+          <li>Employee-vs-employee comparison (exactly two)</li>
+          <li>Computed: overall %, grade, trend, gap flags, percentile, recommendation</li>
+          <li>Record a decision (merit %, bonus ×, notes)</li>
+          <li>Source-visibility toggles</li>
+        </ul></div>
+        <div class="scopecard out"><h5>▼ Out of scope</h5><ul>
+          <li>Creating / editing evaluations, questionnaires, weights</li>
+          <li>Cycle lifecycle (opening / closing)</li>
+          <li>Notifications, approvals, payroll integration</li>
+          <li>Org-wide dashboards beyond single + comparison views</li>
+        </ul></div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="sec" id="s3">
+      <div class="sechead"><span class="idx">§03</span><h2>Domain Model</h2></div>
+      <div class="blockdiag">
+<pre>Employee ──&lt; EvaluationCycle ──&lt; Dimension ──&lt; Topic
+                   │                  │
+                   │                  └── SourceScore {self, manager, peer, org}
+                   │                      (per dimension AND per topic)
+                   ├── PeerGroup   (distribution buckets + percentile)
+                   ├── Synthesis   (narrative summary)
+                   └── Decision    (merit %, bonus ×, notes) — 0..1 per manager</pre>
+        <div class="figcap">Fig.1 — Functional block diagram</div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Entity</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td class="m">Employee</td><td>Display identity + a multi-cycle <code>trend</code> series (year → overall %).</td></tr>
+          <tr><td class="m">EvaluationCycle</td><td>One completed period. Holds label, synthesis, dimensions, peer snapshot.</td></tr>
+          <tr><td class="m">Dimension</td><td>Weighted competency area with a <code>final</code> 0–5 score, source breakdown, topics, comment.</td></tr>
+          <tr><td class="m">Topic</td><td>A behavior under a dimension. Topic weights within a dimension sum to the dimension's weight.</td></tr>
+          <tr><td class="m">SourceScore</td><td>Four 0–5 numbers — the unit of 360° divergence analysis.</td></tr>
+          <tr><td class="m">PeerGroup</td><td>Cohort snapshot: distribution buckets (with a <code>you</code> marker) + percentile.</td></tr>
+          <tr><td class="m">Decision</td><td>Manager's recorded outcome for a cycle.</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Scale convention:</strong> scores are 0–5. <code>weight</code> and <code>percentile</code> are integers; <code>merit</code> is a %, <code>bonus</code> is a multiplier.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="sec" id="s4">
+      <div class="sechead"><span class="idx">§04</span><h2>Data Model — Relational</h2></div>
+      <p class="lead">Stack-agnostic PostgreSQL-flavored DDL. This is the persisted source of truth; the API projects it into nested JSON.</p>
+      <div class="code">
+        <span class="cap">schema.sql</span>
+        <button class="copy" type="button">COPY</button>
+<pre><span class="tok-k">CREATE TABLE</span> <span class="tok-t">employee</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  name          <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,
+  role          <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,      <span class="tok-c">-- 'UX Designer (O1)'</span>
+  team          <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,
+  tenure_months <span class="tok-t">INTEGER</span> <span class="tok-k">NOT NULL</span>,
+  avatar        <span class="tok-t">TEXT</span>,               <span class="tok-c">-- emoji or asset ref</span>
+  accent_color  <span class="tok-t">TEXT</span>                <span class="tok-c">-- hex, for compare theming</span>
+);
+
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">evaluation_cycle</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  employee_id   <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> employee(id),
+  year          <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>,
+  label         <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,      <span class="tok-c">-- 'ประจำปี 2025'</span>
+  synthesis     <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,
+  status        <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL DEFAULT</span> <span class="tok-s">'completed'</span>
+                <span class="tok-k">CHECK</span> (status <span class="tok-k">IN</span> (<span class="tok-s">'completed'</span>)),
+  percentile    <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL CHECK</span> (percentile <span class="tok-k">BETWEEN</span> <span class="tok-n">0</span> <span class="tok-k">AND</span> <span class="tok-n">100</span>),
+  peer_role_label <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,
+  <span class="tok-k">UNIQUE</span> (employee_id, year)
+);
+
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">dimension</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  cycle_id      <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> evaluation_cycle(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  name          <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,      <span class="tok-c">-- 'การส่งมอบงาน'</span>
+  weight        <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL CHECK</span> (weight <span class="tok-k">BETWEEN</span> <span class="tok-n">0</span> <span class="tok-k">AND</span> <span class="tok-n">100</span>),
+  final_score   <span class="tok-t">NUMERIC(2,1)</span> <span class="tok-k">NOT NULL CHECK</span> (final_score <span class="tok-k">BETWEEN</span> <span class="tok-n">0</span> <span class="tok-k">AND</span> <span class="tok-n">5</span>),
+  comment       <span class="tok-t">TEXT</span>,
+  sort_order    <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>
+);
+
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">topic</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  dimension_id  <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> dimension(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  name          <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,
+  weight        <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>,
+  sort_order    <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>
+);
+
+<span class="tok-c">-- One row per source, for a dimension OR a topic (exactly one FK set).</span>
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">source_score</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  dimension_id  <span class="tok-t">UUID REFERENCES</span> dimension(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  topic_id      <span class="tok-t">UUID REFERENCES</span> topic(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  source        <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL CHECK</span> (source <span class="tok-k">IN</span> (<span class="tok-s">'self','manager','peer','org'</span>)),
+  score         <span class="tok-t">NUMERIC(2,1)</span> <span class="tok-k">NOT NULL CHECK</span> (score <span class="tok-k">BETWEEN</span> <span class="tok-n">0</span> <span class="tok-k">AND</span> <span class="tok-n">5</span>),
+  <span class="tok-k">CHECK</span> ((dimension_id <span class="tok-k">IS NULL</span>) &lt;&gt; (topic_id <span class="tok-k">IS NULL</span>)),
+  <span class="tok-k">UNIQUE</span> (dimension_id, source),
+  <span class="tok-k">UNIQUE</span> (topic_id, source)
+);
+
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">peer_bucket</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  cycle_id      <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> evaluation_cycle(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  range_label   <span class="tok-t">TEXT</span> <span class="tok-k">NOT NULL</span>,      <span class="tok-c">-- '80–90'</span>
+  headcount     <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>,
+  contains_you  <span class="tok-t">BOOLEAN</span> <span class="tok-k">NOT NULL DEFAULT</span> <span class="tok-k">FALSE</span>,
+  sort_order    <span class="tok-t">SMALLINT</span> <span class="tok-k">NOT NULL</span>
+);
+
+<span class="tok-k">CREATE TABLE</span> <span class="tok-t">decision</span> (
+  id            <span class="tok-t">UUID</span> <span class="tok-k">PRIMARY KEY</span>,
+  cycle_id      <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> evaluation_cycle(id) <span class="tok-k">ON DELETE CASCADE</span>,
+  manager_id    <span class="tok-t">UUID</span> <span class="tok-k">NOT NULL REFERENCES</span> employee(id),
+  merit_pct     <span class="tok-t">NUMERIC(4,1)</span>,      <span class="tok-c">-- nullable until recorded</span>
+  bonus_mult    <span class="tok-t">NUMERIC(3,1)</span>,
+  notes         <span class="tok-t">TEXT</span> <span class="tok-k">DEFAULT</span> <span class="tok-s">''</span>,
+  updated_at    <span class="tok-t">TIMESTAMPTZ</span> <span class="tok-k">NOT NULL</span>,
+  <span class="tok-k">UNIQUE</span> (cycle_id, manager_id)
+);</pre>
+      </div>
+      <div class="note"><span class="lab">Integrity rules</span>
+        Topic weights within a dimension <strong>must sum to that dimension's weight</strong>. Every dimension and topic must have <strong>exactly four</strong> <code>source_score</code> rows. <code>trend</code> is <strong>derived</strong> (order cycles by year, read each overall %), never stored.</div>
+    </section>
+
+    <!-- 5 -->
+    <section class="sec" id="s5">
+      <div class="sechead"><span class="idx">§05</span><h2>Business Logic</h2></div>
+      <p class="lead">The exact formulas the prototype computes. Compute these <strong>server-side</strong> and return them in the response — clients never re-derive merit, bonus, or grade.</p>
+
+      <h3><span class="h3n">5.1</span> Overall score</h3>
+      <div class="code"><span class="cap">weighted mean → percentage</span><button class="copy" type="button">COPY</button>
+<pre>weightedMean = Σ(dim.final × dim.weight) / Σ(dim.weight)   <span class="tok-c">// 0..5</span>
+overallPct   = round(weightedMean × <span class="tok-n">20</span>)                    <span class="tok-c">// 0..100</span></pre></div>
+      <div class="note example"><span class="lab">Worked · Bank / 2025</span>(4.6×30 + 3.6×25 + 4.3×25 + 4.2×20) / 100 = 4.185 → ×20 = 83.7 → <strong>84%</strong></div>
+
+      <h3><span class="h3n">5.2</span> Grade band &nbsp;·&nbsp; <span class="h3n">5.3</span> Trend</h3>
+      <div class="cols2">
+        <table class="tbl">
+          <thead><tr><th>overallPct</th><th>Grade</th><th>ไทย</th></tr></thead>
+          <tbody>
+            <tr><td class="m">≥ 90</td><td class="m">Excellence</td><td>ดีเยี่ยม</td></tr>
+            <tr><td class="m">≥ 80</td><td class="m">Exceeds</td><td>เกินความคาดหวัง</td></tr>
+            <tr><td class="m">≥ 65</td><td class="m">Meets</td><td>ตามเป้าหมาย</td></tr>
+            <tr><td class="m">&lt; 65</td><td class="m">Below</td><td>ต่ำกว่าเป้าหมาย</td></tr>
+          </tbody>
+        </table>
+        <table class="tbl">
+          <thead><tr><th>Δ (last − first %)</th><th>Trend</th></tr></thead>
+          <tbody>
+            <tr><td class="m">≥ +4</td><td>up · แนวโน้มดีขึ้น ↗</td></tr>
+            <tr><td class="m">≤ −4</td><td>down · แนวโน้มลดลง ↘</td></tr>
+            <tr><td class="m">else</td><td>flat · แนวโน้มคงที่ →</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3><span class="h3n">5.5</span> Gap flags <span class="h3n" style="font-weight:400">— per dimension, first match wins</span></h3>
+      <p>Let <code>others = mean(manager, peer, org)</code> and <code>spread = max − min</code> across all four sources.</p>
+      <table class="tbl">
+        <thead><tr><th class="c">#</th><th>Condition</th><th>Flag</th></tr></thead>
+        <tbody>
+          <tr><td class="c m">1</td><td class="m">self − others ≥ 1.0</td><td><span class="flagchip f-amber">อาจเป็นจุดบอด</span> rates self above others</td></tr>
+          <tr><td class="c m">2</td><td class="m">others − self ≥ 1.0</td><td><span class="flagchip f-blue">ประเมินตนเองต่ำไป</span> undervalues self</td></tr>
+          <tr><td class="c m">3</td><td class="m">|manager − peer| ≥ 1.0</td><td><span class="flagchip f-red">ต้องปรับเทียบ</span> needs calibration</td></tr>
+          <tr><td class="c m">4</td><td class="m">others ≥ 4.0 &amp; spread ≤ 0.8</td><td><span class="flagchip f-green">จุดแข็งที่สอดคล้อง</span> confirmed strength</td></tr>
+        </tbody>
+      </table>
+      <p>The amber blind-spot flag also feeds the recommendation. Colour is never the only signal — each flag carries its label + tooltip.</p>
+
+      <h3><span class="h3n">5.7</span> Recommendation engine <span class="h3n" style="font-weight:400">— advisory</span></h3>
+      <table class="tbl">
+        <thead><tr><th>Band</th><th class="c">Merit range %</th><th class="c">Bonus ×</th></tr></thead>
+        <tbody>
+          <tr><td class="m">Excellence</td><td class="c m">8 – 10</td><td class="c m">1.5</td></tr>
+          <tr><td class="m">Exceeds</td><td class="c m">5 – 7</td><td class="c m">1.2</td></tr>
+          <tr><td class="m">Meets</td><td class="c m">3 – 4</td><td class="c m">1.0</td></tr>
+          <tr><td class="m">Below</td><td class="c m">0 – 2</td><td class="c m">0.5</td></tr>
+        </tbody>
+      </table>
+      <div class="code"><span class="cap">merit nudge · promotion readiness</span><button class="copy" type="button">COPY</button>
+<pre>merit = meritRange.max                          <span class="tok-c">// default: top of band</span>
+<span class="tok-k">if</span> (trend != <span class="tok-s">'up'</span> <span class="tok-k">&&</span> percentile &gt; <span class="tok-n">25</span>)
+    merit = meritRange.min                      <span class="tok-c">// not rising & not top-quartile</span>
+
+blindSpot = <span class="tok-k">any</span> dimension has the amber 'อาจเป็นจุดบอด' flag
+
+<span class="tok-k">if</span>   band == <span class="tok-s">'Excellence'</span> <span class="tok-k">&&</span> trend == <span class="tok-s">'up'</span> <span class="tok-k">&&</span> percentile &lt;= <span class="tok-n">25</span>
+     → ready = <span class="tok-s">'ready'</span>   'พร้อมเลื่อนตำแหน่ง'
+<span class="tok-k">elif</span> band <span class="tok-k">in</span> (<span class="tok-s">'Excellence','Exceeds'</span>) <span class="tok-k">&&</span> trend == <span class="tok-s">'up'</span>
+     → ready = <span class="tok-s">'soon'</span>    blindSpot ? 'เตรียมเลื่อน — ปิด gap ก่อน' : 'เตรียมเลื่อนภายใน 6 เดือน'
+<span class="tok-k">else</span>
+     → ready = <span class="tok-s">'hold'</span>    'พัฒนาก่อนพิจารณาเลื่อนตำแหน่ง'</pre></div>
+      <div class="note example"><span class="lab">Verified against prototype</span>
+        <strong>Bank / 2025</strong> — 84% Exceeds, up, pctile 22 → merit <strong>7%</strong>, bonus <strong>1.2×</strong>, ready <strong>soon</strong> (amber flag → "ปิด gap ก่อน"). &nbsp;·&nbsp;
+        <strong>Oat / 2025</strong> — 61% Below, down, pctile &gt; 25 → merit <strong>0%</strong>, bonus <strong>0.5×</strong>, ready <strong>hold</strong>.</div>
+      <p><em>Percentile is "top X%" — <strong>lower is better</strong>. The recommendation is advisory; the manager records the actual decision (§06).</em></p>
+    </section>
+
+    <!-- 6 -->
+    <section class="sec" id="s6">
+      <div class="sechead"><span class="idx">§06</span><h2>REST API Contract</h2></div>
+      <p class="lead">All computed fields (§05) are returned by the server. Reads are resource-nested to match how the screen consumes them. Full OpenAPI 3.1 in the spec markdown.</p>
+
+      <div class="endpoint">
+        <div class="ep-head"><span class="method m-get">GET</span><span class="ep-path">/employees/{employeeId}/cycles/{year}</span></div>
+        <div class="ep-desc">Full evaluation report for one cycle — drives the single view. Returns <code>CycleReport</code>.</div>
+        <div class="ep-meta"><span class="stat"><b>200</b> OK</span><span class="stat"><b>403</b> Forbidden</span><span class="stat"><b>404</b> Not found</span></div>
+      </div>
+      <div class="endpoint">
+        <div class="ep-head"><span class="method m-get">GET</span><span class="ep-path">/employees/{employeeId}/cycles</span></div>
+        <div class="ep-desc">List completed cycles + trend series — for the year selector and trend chart.</div>
+        <div class="ep-meta"><span class="stat"><b>200</b> OK</span></div>
+      </div>
+      <div class="endpoint">
+        <div class="ep-head"><span class="method m-get">GET</span><span class="ep-path">/comparisons/employees</span></div>
+        <div class="ep-desc">Side-by-side of <strong>exactly two</strong> employees for a year. <code>?employeeIds=a,b&amp;year=2025</code></div>
+        <div class="ep-meta"><span class="stat"><b>200</b> OK</span><span class="stat"><b>400</b> not exactly two ids</span></div>
+      </div>
+      <div class="endpoint">
+        <div class="ep-head"><span class="method m-put">PUT</span><span class="ep-path">/employees/{employeeId}/cycles/{year}/decision</span></div>
+        <div class="ep-desc">Record or update the manager's decision (upsert). Body: <code>DecisionInput</code>.</div>
+        <div class="ep-meta"><span class="stat"><b>200</b> Saved</span><span class="stat"><b>403</b> Forbidden</span><span class="stat"><b>422</b> Validation</span></div>
+      </div>
+
+      <div class="code"><span class="cap">CycleReport (response) — key computed fields</span><button class="copy" type="button">COPY</button>
+<pre>{
+  <span class="tok-s">"employee"</span>: { <span class="tok-s">"id"</span>, <span class="tok-s">"name"</span>, <span class="tok-s">"role"</span>, <span class="tok-s">"team"</span>, <span class="tok-s">"tenure"</span>, <span class="tok-s">"avatar"</span>, <span class="tok-s">"accent"</span> },
+  <span class="tok-s">"year"</span>: <span class="tok-n">2025</span>, <span class="tok-s">"label"</span>: <span class="tok-s">"ประจำปี 2025"</span>, <span class="tok-s">"synthesis"</span>: <span class="tok-s">"…"</span>,
+  <span class="tok-s">"overallPct"</span>: <span class="tok-n">84</span>,          <span class="tok-c">// §5.1</span>
+  <span class="tok-s">"grade"</span>: <span class="tok-s">"Exceeds"</span>, <span class="tok-s">"gradeTh"</span>: <span class="tok-s">"เกินความคาดหวัง"</span>,   <span class="tok-c">// §5.2</span>
+  <span class="tok-s">"trendDir"</span>: <span class="tok-s">"up"</span>,           <span class="tok-c">// §5.3</span>
+  <span class="tok-s">"prevYear"</span>: <span class="tok-n">2024</span>,          <span class="tok-c">// or null — §5.4</span>
+  <span class="tok-s">"percentile"</span>: <span class="tok-n">22</span>, <span class="tok-s">"peerRoleLabel"</span>: <span class="tok-s">"สาย UX/Design (28 คน)"</span>,
+  <span class="tok-s">"peerBuckets"</span>: [{ <span class="tok-s">"range"</span>, <span class="tok-s">"count"</span>, <span class="tok-s">"you"</span> }],
+  <span class="tok-s">"dimensions"</span>: [{
+     <span class="tok-s">"name"</span>, <span class="tok-s">"weight"</span>, <span class="tok-s">"final"</span>,
+     <span class="tok-s">"sources"</span>: { <span class="tok-s">"self"</span>, <span class="tok-s">"manager"</span>, <span class="tok-s">"peer"</span>, <span class="tok-s">"org"</span> },
+     <span class="tok-s">"topics"</span>: [...], <span class="tok-s">"comment"</span>,
+     <span class="tok-s">"gapFlag"</span>: { <span class="tok-s">"label"</span>, <span class="tok-s">"color"</span>, <span class="tok-s">"tip"</span> } | <span class="tok-k">null</span>   <span class="tok-c">// §5.5</span>
+  }],
+  <span class="tok-s">"recommendation"</span>: { <span class="tok-s">"merit"</span>, <span class="tok-s">"bonus"</span>, <span class="tok-s">"promo"</span>, <span class="tok-s">"ready"</span> },  <span class="tok-c">// §5.7</span>
+  <span class="tok-s">"decision"</span>: { <span class="tok-s">"merit"</span>, <span class="tok-s">"bonus"</span>, <span class="tok-s">"notes"</span>, <span class="tok-s">"updatedAt"</span> }
+}</pre></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="sec" id="s7">
+      <div class="sechead"><span class="idx">§07</span><h2>Permissions &amp; Visibility</h2></div>
+      <p class="lead">The source-visibility toggles are a display convenience, not security — the server enforces access independently. A <code>GET</code> on a report the caller may not see returns <strong>403</strong>.</p>
+      <table class="tbl">
+        <thead><tr><th>Capability</th><th class="c">Manager</th><th class="c">HR</th><th class="c">Employee (self)</th><th class="c">Other</th></tr></thead>
+        <tbody>
+          <tr><td>View own report</td><td class="c">—</td><td class="c">✓</td><td class="c">✓</td><td class="c">✗</td></tr>
+          <tr><td>View report they manage</td><td class="c">✓</td><td class="c">✓</td><td class="c">—</td><td class="c">✗</td></tr>
+          <tr><td>Per-source breakdown</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓*</td><td class="c">✗</td></tr>
+          <tr><td>See recommendation</td><td class="c">✓</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td></tr>
+          <tr><td>Compare two employees</td><td class="c">✓†</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td></tr>
+          <tr><td>Record a decision</td><td class="c">✓</td><td class="c">✗</td><td class="c">✗</td><td class="c">✗</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><span class="lab">Hard requirement</span>
+        <strong>*</strong> Peer scores shown to the employee are <strong>aggregated</strong> (peer mean), never attributed to an individual reviewer — peer anonymity is non-negotiable. &nbsp;<strong>†</strong> both employees must report to that manager.</div>
+    </section>
+
+    <!-- 8 -->
+    <section class="sec" id="s8">
+      <div class="sechead"><span class="idx">§08</span><h2>Non-Functional</h2></div>
+      <table class="tbl">
+        <tbody>
+          <tr><td class="m" style="width:150px">Localization</td><td>Thai-first — all labels, grades, flags, recommendation copy in Thai. Arabic numerals. Architect for future locales; Thai ships first.</td></tr>
+          <tr><td class="m">Auditability</td><td>Recommendation output must be reproducible from stored inputs at any later date. Version the formula — a decision recorded under v1 must still explain itself.</td></tr>
+          <tr><td class="m">Performance</td><td>Single-report GET returns one cycle's full tree in one round trip; target &lt; 300 ms server time. Compare fans out to at most two reports.</td></tr>
+          <tr><td class="m">Accessibility</td><td>Gap flags carry text label + tooltip (never colour alone). Score bars need text equivalents. Keyboard-navigable controls, visible focus.</td></tr>
+          <tr><td class="m">Client rule</td><td>No client-side recomputation of grade / merit / bonus. Clients render server-computed values.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 9 -->
+    <section class="sec" id="s9">
+      <div class="sechead"><span class="idx">§09</span><h2>Acceptance Criteria</h2></div>
+      <div class="gwt"><div class="line"><span class="g g-given">GIVEN</span>dims (4.6×30, 3.6×25, 4.3×25, 4.2×20)</div><div class="line"><span class="g g-then">THEN</span>overallPct = 84, grade = 'Exceeds'. At exactly 65 → 'Meets' (inclusive).</div></div>
+      <div class="gwt"><div class="line"><span class="g g-given">GIVEN</span>trend [72, 78, 84]</div><div class="line"><span class="g g-then">THEN</span>trendDir = 'up' (Δ12 ≥ 4). Trend [80,79,78] → 'flat' (Δ−2).</div></div>
+      <div class="gwt"><div class="line"><span class="g g-given">GIVEN</span>self 4.7 / mgr 3.1 / peer 3.2 / org 3.3</div><div class="line"><span class="g g-then">THEN</span>flag = อาจเป็นจุดบอด (self − others = 1.5 ≥ 1.0), amber.</div></div>
+      <div class="gwt"><div class="line"><span class="g g-given">GIVEN</span>84% / Exceeds / up / pctile 22, with an amber-flagged dimension</div><div class="line"><span class="g g-then">THEN</span>merit 7, bonus 1.2, ready 'soon', promo copy includes "ปิด gap … ก่อน".</div></div>
+      <div class="gwt"><div class="line"><span class="g g-given">GIVEN</span>61% / Below / down / pctile &gt; 25</div><div class="line"><span class="g g-then">THEN</span>merit 0, bonus 0.5, ready 'hold'.</div></div>
+      <div class="gwt"><div class="line"><span class="g g-when">WHEN</span>GET /comparisons/employees with one id</div><div class="line"><span class="g g-then">THEN</span>400. No prior cycle → prevYear = null, YoY control disabled.</div></div>
+      <div class="gwt"><div class="line"><span class="g g-when">WHEN</span>a non-manager PUTs a decision</div><div class="line"><span class="g g-then">THEN</span>403 and nothing is persisted. Employee viewing self → recommendation omitted, peer scores aggregated only.</div></div>
+    </section>
+
+    <!-- 10 -->
+    <section class="sec" id="s10">
+      <div class="sechead"><span class="idx">§10</span><h2>Edge Cases &amp; Open Questions</h2></div>
+      <h3>Edge cases — behavior defined</h3>
+      <table class="tbl">
+        <tbody>
+          <tr><td class="m" style="width:210px">Missing prior cycle</td><td>prevYear = null; disable YoY compare.</td></tr>
+          <tr><td class="m">&lt; 4 sources on a dimension</td><td>Spec assumes all four exist. Recommend: block at authoring; results view assumes four.</td></tr>
+          <tr><td class="m">Weights ≠ 100</td><td>§5.1 normalizes by Σweight so math is safe — but surface a data-quality warning in authoring.</td></tr>
+          <tr><td class="m">Ties in comparison</td><td>Tornado bars render equal; no tiebreak needed.</td></tr>
+          <tr><td class="m">Below + up trend</td><td>Falls through to 'hold' (readiness requires Exceeds/Excellence). Confirm intended.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Open questions — need a stakeholder decision</h3>
+      <div class="oq"><div class="qn">1</div><div>Merit ranges are hardcoded per band. Configurable per org / cycle, or fixed for consistency?</div><span class="decide">NEEDS DECISION</span></div>
+      <div class="oq"><div class="qn">2</div><div>Bonus is band-only — trend &amp; percentile don't affect it (unlike merit). Intended asymmetry?</div><span class="decide">NEEDS DECISION</span></div>
+      <div class="oq"><div class="qn">3</div><div>Promo copy hardcodes the collaboration dimension. Should it name whichever dimension carries the blind-spot flag?</div><span class="decide">NEEDS DECISION</span></div>
+      <div class="oq"><div class="qn">4</div><div>Percentile is stored, not computed. Who owns computing it, and when — batch job at cycle close?</div><span class="decide">NEEDS DECISION</span></div>
+      <div class="oq"><div class="qn">5</div><div>Decision keeps one row per manager per cycle (upsert). Do we need an edit audit trail, or is last-write-wins fine?</div><span class="decide">NEEDS DECISION</span></div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <div><b>PM-RESULTS-001</b> · Rev 1.0.0 · Engineering Handoff</div>
+  <div>Source of truth: <b>index.html</b> prototype · Full spec: <b>docs/superpowers/specs/</b></div>
+</footer>
+
+<script>
+// scrollspy — highlight active section in the manifest
+const links = [...document.querySelectorAll('.toc a')];
+const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      map.get(e.target.id)?.classList.add('active');
+    }
+  });
+}, { rootMargin: '-10% 0px -80% 0px', threshold: 0 });
+document.querySelectorAll('.sec').forEach(s => obs.observe(s));
+
+// copy-to-clipboard on code blocks
+document.querySelectorAll('.code .copy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const code = btn.parentElement.querySelector('pre').innerText;
+    navigator.clipboard.writeText(code).then(() => {
+      const t = btn.textContent; btn.textContent = 'COPIED'; btn.style.color = '#fff'; btn.style.background = '#16A34A'; btn.style.borderColor = '#16A34A';
+      setTimeout(() => { btn.textContent = t; btn.style.color = ''; btn.style.background = ''; btn.style.borderColor = ''; }, 1400);
+    });
+  });
+});
+</script>
+</body>
+</html>
