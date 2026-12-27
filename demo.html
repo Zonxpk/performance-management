@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay Reason demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect y='4' width='24' height='5' rx='2.5' fill='%23cbd5e1'/%3E%3Crect y='15' width='24' height='5' rx='2.5' fill='%23cbd5e1'/%3E%3Ccircle cx='17' cy='6.5' r='5' fill='%232563EB'/%3E%3Ccircle cx='7' cy='17.5' r='5' fill='%230F172A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pay.css">
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:4px 0 18px}.seg{display:inline-flex;background:#e8edf5;border-radius:999px;padding:4px}.seg button{border:0;background:none;border-radius:999px;min-height:44px;padding:0 18px;font-weight:600;font-size:15px}.seg [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #0f172a26}.bar .demo-note{margin-left:auto;max-width:270px}
+.key button{border:0;background:none;padding:0 4px;min-height:44px;font-size:15px;color:var(--ink)}.key [aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.note{display:block;font-size:13px;font-weight:600;margin-top:2px}.note.blind,.note.split{color:#A3480A}.note.modest{color:#1D4ED8}.note.strong{color:#047857}
+.dim{grid-template-columns:172px minmax(0,1fr) 44px}.dim.live{background:none;margin:0;padding:0;border-top:1px solid #eef2f7}.track .tip{display:none}.moved .tip{display:block}
+.track input::-webkit-slider-thumb{background:#fff;box-shadow:0 0 0 3px var(--blue)}.track input::-moz-range-thumb{background:#fff;box-shadow:0 0 0 3px var(--blue)}.moved .track input::-webkit-slider-thumb{background:var(--blue)}.moved .track input::-moz-range-thumb{background:var(--blue)}
+.write{margin-top:18px;background:#fff;border-radius:20px;padding:26px 30px;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:30px}.write h2,.more h2{font-size:26px;letter-spacing:-.03em;margin-bottom:12px}.write blockquote{margin:0;font-size:clamp(19px,2vw,23px);line-height:1.42;letter-spacing:-.01em}
+.field{display:grid;grid-template-columns:1fr 110px;align-items:center;gap:4px 14px;font-weight:600;margin-bottom:14px}.field input{width:100%;height:48px;border:1px solid #94a3b8;border-radius:12px;padding:0 12px;font-weight:700;font-size:18px;background:#fff}.field small{grid-column:1/-1;font-weight:400;color:var(--muted);font-size:14px}.warn{color:#A3480A!important;font-weight:600!important}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0 50px}.more section{background:#fff;border-radius:20px;padding:26px 30px;min-width:0}.more .wide{grid-column:1/-1}.more svg{width:100%;height:auto;display:block}.more text{font-family:Inter,sans-serif;fill:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:right;font-weight:500;color:var(--muted);font-size:14px;padding:8px 6px}td{text-align:right;padding:9px 6px;border-top:1px solid #eef2f7;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}tr.g td{font-weight:700;border-top:1px solid #94a3b8;padding-top:16px}tr.c td{color:var(--muted);text-align:left;border:0;padding-top:2px;padding-bottom:16px}
+@media(max-width:860px){.write,.more{grid-template-columns:minmax(0,1fr)}.bar .demo-note{margin-left:0;max-width:none}.result{position:sticky;top:0;z-index:5}.result .facts{display:none}.board{overflow:visible}.result{border-radius:20px 20px 0 0}.write,.more section{padding:22px 20px}}
+@media(max-width:560px){.dim{grid-template-columns:1fr auto}.dim.live{padding-block:14px 12px}.dim.moved{padding-bottom:34px}.dim .label{display:block}.big{font-size:64px}.key{gap:0 8px}td,th{padding-inline:3px;font-size:14px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="nav" aria-label="Main"><a class="name" href="index.html" id="logo">Pay Reason</a><a class="btn small line" href="index.html">About this demo</a></nav>
+  <h1 class="sr">Pay Reason demo</h1>
+  <div class="bar"><div class="seg" id="people" role="group" aria-label="Person"></div><div class="seg" id="years" role="group" aria-label="Year"></div><p class="demo-note">Portfolio demo, not a real product. All people and data are invented.</p></div>
+  <div class="board"><div class="scores"><header><span id="who"></span><span class="key" id="key" role="group" aria-label="Views to show"></span></header><div id="dims"></div></div><div class="result" id="result"></div></div>
+  <section class="write"><div><h2>The reason</h2><blockquote id="reason" aria-live="polite"></blockquote><div class="acts"><button class="btn" id="copy">Copy the reason</button><button class="btn line" id="reset">Start again</button></div></div>
+    <div><h2>Your call</h2><label class="field">Raise, %<input id="raise" type="number" min="0" max="30" step="0.5" inputmode="decimal"><small id="raiseNote"></small></label><label class="field">Bonus, × target<input id="bonus" type="number" min="0" max="5" step="0.1" inputmode="decimal"></label></div></section>
+  <div class="more"><section><h2>Over time</h2><div id="trend"></div></section><section><h2>In the group</h2><div id="group"></div></section><section class="wide"><h2>What each score is made of</h2><div id="topics" tabindex="0" role="region" aria-label="Every question and score" style="overflow-x:auto"></div></section></div>
+</main>
+<footer><div class="wrap"><p>Pay Reason is a portfolio demo by Pakawat Smutkun. It is not a real product, and all people and data are invented. Nothing you change is saved.</p><nav aria-label="More"><a href="handoff.html">Engineering notes</a><a href="original.html">First version, in Thai</a></nav></div></footer>
+<script src="pay.js"></script><script src="ui.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const state = { person: 'nat', year: 2025, dims: [], hidden: [], raise: null, bonus: null };
+const person = () => PAY.PEOPLE[state.person], source = () => person().years[state.year];
+const typed = (value, fallback, max) => value === null || value === '' || !Number.isFinite(+value) ? fallback : Math.min(max, Math.max(0, +value));
+
+function load(change = {}) {
+  Object.assign(state, change, { raise: null, bonus: null });
+  state.dims = source().dims.map(d => ({ ...d }));
+  $('people').innerHTML = Object.entries(PAY.PEOPLE).map(([k, p]) => `<button data-person="${k}" aria-pressed="${k === state.person}">${p.name}</button>`).join('');
+  $('years').innerHTML = Object.keys(person().years).map(y => `<button data-year="${y}" aria-pressed="${+y === state.year}">${y}</button>`).join('');
+  $('who').innerHTML = `<b>${person().name}</b> &nbsp;${person().role}, ${person().tenure}`;
+  drawDims();
+  $('topics').innerHTML = `<table><tr><th>Question</th><th>Weight</th>${PAY.VIEWS.map(v => `<th>${v.label}</th>`).join('')}</tr>${state.dims.map(d => `<tr class="g"><td>${d.name}</td><td>${d.weight}%</td>${PAY.VIEWS.map(v => `<td>${d.views[v.key].toFixed(1)}</td>`).join('')}</tr>${d.topics.map(([t, w, s]) => `<tr><td>${t}</td><td>${w}%</td>${s.map(n => `<td>${n}</td>`).join('')}</tr>`).join('')}<tr class="c"><td colspan="6">${d.comment}</td></tr>`).join('')}</table>`;
+  const g = source().group, max = Math.max(...g.spread), names = ['under 60', '60s', '70s', '80s', '90+'];
+  $('group').innerHTML = `<svg viewBox="0 0 440 200" role="img" aria-label="${g.label}. ${person().name} is in the top ${g.percentile}%">${g.spread.map((n, i) => `<rect x="${i * 88 + 6}" y="${150 - n / max * 116}" width="76" height="${n / max * 116}" rx="8" fill="${i === g.at ? '#2563EB' : '#d5deea'}"/><text x="${i * 88 + 44}" y="${142 - n / max * 116}" text-anchor="middle" font-size="16" font-weight="700">${n}</text><text x="${i * 88 + 44}" y="174" text-anchor="middle" font-size="14">${names[i]}</text>`).join('')}</svg><p>${person().name} is in the top ${g.percentile}% of ${g.label}. This stays the same when you move a score.</p>`;
+  update();
+}
+
+function drawDims() {
+  $('key').innerHTML = PAY.VIEWS.map(v => `<button data-view="${v.key}" aria-pressed="${!state.hidden.includes(v.key)}"><i style="--c:${v.color}"></i>${v.label}</button>`).join('');
+  $('dims').innerHTML = state.dims.map((d, i) => UI.dimRow(d, i, { live: true, hidden: state.hidden })).join('');
+  [...$('dims').children].forEach((row, i) => { const g = PAY.gap(state.dims[i]); if (g) row.querySelector('.label').insertAdjacentHTML('beforeend', `<span class="note ${g.key}" title="${g.why}">${g.label}</span>`); });
+  if (!$('result').firstChild) $('result').innerHTML = UI.resultHTML;
+}
+
+function update() {
+  const r = PAY.recommend(person(), state.year, state.dims), [low, high] = r.band.raise;
+  [...$('dims').children].forEach((row, i) => {
+    const now = state.dims[i].final, was = source().dims[i].final, tip = row.querySelector('.tip');
+    row.classList.toggle('moved', now !== was);
+    row.querySelector('output').textContent = now.toFixed(1);
+    tip.style.setProperty('--at', UI.at(now)); tip.textContent = `was ${was.toFixed(1)}`;
+  });
+  UI.showResult($('result'), r);
+  const raise = typed(state.raise, r.raise, 30), bonus = typed(state.bonus, r.bonus, 5), outside = raise < low || raise > high;
+  if (document.activeElement !== $('raise')) $('raise').value = raise;
+  if (document.activeElement !== $('bonus')) $('bonus').value = bonus.toFixed(1);
+  $('raiseNote').textContent = outside ? `Outside the ${low} to ${high}% range. The reason will say so.` : `${r.band.label} allows ${low} to ${high}%.`;
+  $('raiseNote').classList.toggle('warn', outside);
+  const changed = raise !== r.raise || bonus !== r.bonus;
+  $('reason').textContent = PAY.reason(person(), r) + (changed ? ` The manager chose a ${raise}% raise and a bonus of ${bonus.toFixed(1)} times target${outside ? `, outside the ${low} to ${high}% range` : ''}.` : '');
+  const t = PAY.trend(person(), state.year, state.dims), X = i => 50 + i * 340 / (t.length - 1), Y = p => 140 - (Math.max(45, p) - 45) * 2;
+  $('trend').innerHTML = `<svg viewBox="0 0 440 200" role="img" aria-label="${t.map(p => `${p.year}: ${p.pct}%`).join(', ')}"><polyline points="${t.map((p, i) => `${X(i)},${Y(p.pct)}`).join(' ')}" fill="none" stroke="#2563EB" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>${t.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.pct)}" r="9" fill="#fff" stroke="#2563EB" stroke-width="5"/><text x="${X(i)}" y="${Y(p.pct) - 20}" text-anchor="middle" font-size="18" font-weight="700">${p.pct}%</text><text x="${X(i)}" y="182" text-anchor="middle" font-size="14">${p.year}</text>`).join('')}</svg><p>${{ up: 'Rising', down: 'Falling', flat: 'Steady' }[r.direction]} since ${t[0].year}.</p>`;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const refocus = sel => document.querySelector(sel)?.focus();
+  if (b.dataset.person) { load({ person: b.dataset.person }); refocus(`[data-person=${b.dataset.person}]`); }
+  if (b.dataset.year) { load({ year: +b.dataset.year }); refocus(`[data-year="${b.dataset.year}"]`); }
+  if (b.dataset.view) { const k = b.dataset.view; state.hidden = state.hidden.includes(k) ? state.hidden.filter(v => v !== k) : [...state.hidden, k]; drawDims(); update(); refocus(`[data-view=${k}]`); }
+});
+$('dims').addEventListener('input', e => { state.dims[e.target.dataset.dim].final = +e.target.value; update(); });
+for (const k of ['raise', 'bonus']) { $(k).addEventListener('input', e => { state[k] = e.target.value; update(); }); $(k).addEventListener('blur', update); }
+$('reset').addEventListener('click', () => load());
+$('copy').addEventListener('click', async () => {
+  let done = true;
+  try { await navigator.clipboard.writeText($('reason').textContent); } catch { done = false; getSelection().selectAllChildren($('reason')); }
+  $('copy').textContent = done ? 'Copied' : 'Selected, press copy'; setTimeout(() => $('copy').textContent = 'Copy the reason', 2000);
+});
+$('logo').insertAdjacentHTML('afterbegin', UI.LOGO);
+load();
+</script>
+</body>
+</html>
